@@ -99,7 +99,7 @@ ROUND_TRIP_MAX_AGE_SECONDS = 5.0
 # the ownership by force after one second), then goes ahead.
 LET_GO_WAIT_SECONDS = 1.3
 OWN_PLATFORM = "macos"
-CAPABILITIES = ("clipboard", "clipboard_image", "gestures", "media_keys", "text", "settings", "design_sync", "layout", "profiles", "displays", "ping_rtt", "identify_screens", "motion_path")
+CAPABILITIES = ("clipboard", "clipboard_image", "gestures", "media_keys", "text", "settings", "design_sync", "layout", "profiles", "displays", "ping_rtt", "identify_screens", "motion_path", "files")
 MEDIA_KEY_NAMES = frozenset({"volume_mute", "volume_down", "volume_up", "media_next", "media_prev", "media_stop", "media_play_pause", "brightness_up", "brightness_down"})
 
 # Why input came home, in words, for the alert. A why that is not here comes home quietly.
@@ -575,8 +575,19 @@ class KVMController:
                         self.shake.held(self.clock(), bool(self._shake_presses))
             else:
                 self.shake.disarm()
+                self._input_here()
         if not self._redirecting:
             self.pointer.show()
+
+    def _input_here(self):
+        """Input came back to this Mac, or a peer took it here: a peer's copied files are fetched
+        now, to paste (core.file_share)."""
+        callback = getattr(self, "on_input_here", None)
+        if callback is not None:
+            try:
+                callback()
+            except Exception:
+                self.logger.exception("fetching a peer's copied files failed")
 
     def __init__(
         self,
@@ -708,6 +719,10 @@ class KVMController:
         self.notch_depth = 0.0
         self.on_crossing = None
         self.on_identify_screens = None
+        # Files a peer copied (WIRE.md section 10, files): `on_files(peer, read)` takes its offers
+        # from either link, and `on_input_here()` fetches the newest when input arrives here.
+        self.on_files = None
+        self.on_input_here = None
         self._crossing_failed = False
         self._crossing_failed_at = 0.0
         self._cursor_read_error_logged = False
@@ -2581,6 +2596,10 @@ class KVMController:
                 labels = protocol.read_identify_screens(message)
                 if labels is not None and "identify_screens" in link.caps:
                     self.receive_identify_screens(peer, labels)
+            elif kind == protocol.MSG_FILES:
+                read = protocol.read_files(message)
+                if read is not None and "files" in link.caps and self.on_files is not None:
+                    self.on_files(protocol.read_id(peer), read)
             elif kind == protocol.MSG_PAIRED:
                 ids = protocol.read_paired(message)
                 if ids is not None:

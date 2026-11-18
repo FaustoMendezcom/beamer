@@ -153,6 +153,13 @@ def write_stamp():
     return _written_count
 
 
+def note_written(count):
+    """Another writer (clipboard_files_mac) put a peer's files on the pasteboard: they count as
+    written from the peer, so the next switch does not send their names back as text."""
+    global _synced_count, _written_count
+    _synced_count = _written_count = count
+
+
 def set_contents(text, png):
     """Replace the general pasteboard with `text` and/or `png`. Returns True
     when at least one of them was set, False otherwise. Only the PNG

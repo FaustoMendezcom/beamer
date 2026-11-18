@@ -164,6 +164,70 @@ msgstr "Un quarto"
 msgid "Same as crossing"
 msgstr "Come il passaggio"
 
+#: core/file_share.py
+#, python-brace-format
+msgid "{count} items"
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "{count} files"
+msgstr ""
+
+#: core/file_share.py
+msgid "Those files are no longer offered: copy them again."
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "Files over {size}"
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "{label} from {name}: paste within {minutes} min."
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "{label} from {name} copied to {folder}."
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "{label} are too large to paste here (over {size})."
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "{label} arrived but could not be put on the clipboard."
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "Not enough room in {folder} for {label} ({size})."
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "Those files are too large to send: {why}."
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "Receiving {label} ({size}) from {name}…"
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "Could not receive {label} from {name}: {why}"
+msgstr ""
+
+#: core/file_share.py
+#, python-brace-format
+msgid "Could not receive {label}: {why}"
+msgstr ""
+
 #: core/fx_folio.py
 msgid "Crease"
 msgstr "Piega"
@@ -4276,70 +4340,6 @@ msgstr "Nessuna spinta. La pressione attuale è 0 su {threshold} unità del punt
 #: win_app/drop_landing_win.py
 #, python-brace-format
 msgid "Release to copy {label} here"
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "{count} items"
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "{count} files"
-msgstr ""
-
-#: win_app/file_share_win.py
-msgid "Those files are no longer offered: copy them again."
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "Files over {size}"
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "{label} from {name}: paste within {minutes} min."
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "{label} from {name} copied to {folder}."
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "{label} are too large to paste here (over {size})."
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "{label} arrived but could not be put on the clipboard."
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "Not enough room in {folder} for {label} ({size})."
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "Those files are too large to send: {why}."
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "Receiving {label} ({size}) from {name}…"
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "Could not receive {label} from {name}: {why}"
-msgstr ""
-
-#: win_app/file_share_win.py
-#, python-brace-format
-msgid "Could not receive {label}: {why}"
 msgstr ""
 
 #: win_app/firewall_win.py

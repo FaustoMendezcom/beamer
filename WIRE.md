@@ -1383,7 +1383,9 @@ puts its tile back and parks the peer's below the others, touching nothing. A ma
 keep no display moves nothing. These are control messages, without `seq` or acknowledgement.
 
 **`files`** offers files copied on the sender, by name and size only. Both ends advertise the
-optional `files` capability; older peers, and the Mac, receive none. Wire version 6 is unchanged.
+optional `files` capability; older peers receive none. Wire version 6 is unchanged. The Mac offers
+what Finder copied (`paste` only) and takes every mode; a `drop` or `send` set goes to its
+Downloads/Beamer, as it has no folder-under-the-pointer landing.
 
 ```json
 {"type":"files","data":{"action":"offer","id":"<b64 16 bytes>","count":3,"total":1048576,"label":"Photos","mode":"paste"}}

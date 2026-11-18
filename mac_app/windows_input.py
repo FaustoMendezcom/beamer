@@ -72,6 +72,7 @@ class WindowsInput:
             settings_callback=self._on_settings,
             paired_callback=self._on_paired,
             identify_callback=controller.receive_identify_screens,
+            files_callback=self._on_files,
             link_callback=self._on_link,
             announce=self._announce,
         )
@@ -225,6 +226,11 @@ class WindowsInput:
         if self.paired_callback is not None:
             self.paired_callback(protocol.id_text(peer), [protocol.id_text(ident) for ident in ids])
 
+    def _on_files(self, peer, read) -> None:
+        """A peer's `files` on its link to this Mac; the Mac's own links reach the same handler."""
+        if self._controller.on_files is not None:
+            self._controller.on_files(peer, read)
+
     def _on_status(self, state, detail) -> None:
         self.state = state
         self.detail = detail
@@ -233,3 +239,5 @@ class WindowsInput:
         # The responder itself releases whatever the owner was holding before this fires.
         self._controller.driver = protocol.id_text(peer) if peer is not None else None
         self._controller.set_receiving(peer is not None)
+        if peer is not None:
+            self._controller._input_here()

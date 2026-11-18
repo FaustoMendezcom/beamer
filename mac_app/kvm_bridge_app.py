@@ -63,7 +63,10 @@ from core import settings_sync
 from core import ways as core_ways
 from core import crossing_state
 from core import profiles
+from core import file_share
+import clipboard_files_mac
 from settings_store import (
+    APP_SUPPORT_DIRECTORY,
     SettingsError,
     SettingsStore,
     config_to_raw,
@@ -5126,6 +5129,8 @@ class TrayApp(rumps.App):
             arrival_callback=self._driven_arrival,
         )
         self.control_window.windows_input = self.windows_input
+        self.file_share = None
+        self._start_file_share(logger)
         # Same on all machines, over either link: applied on the main thread, and announced
         # with the arrangement the moment either link comes up.
         controller.announce = self._announce
@@ -5659,6 +5664,52 @@ class TrayApp(rumps.App):
         except Exception:
             self.logger.exception("switch feedback failed")
 
+    # -- files (WIRE.md section 10, files) -------------------------------------------------
+
+    def _start_file_share(self, logger):
+        """Files copied in Finder offered to the machines that take them, and theirs fetched when
+        input arrives here, to paste. A peer's dropped or sent files go to Downloads/Beamer."""
+        staging = APP_SUPPORT_DIRECTORY / "incoming"
+        try:
+            staging.mkdir(parents=True, exist_ok=True, mode=0o700)
+        except OSError:
+            logger.exception("Files cannot cross: no staging folder at %s", staging)
+            return
+        controller = self.controller
+        self.file_share = file_share.FileShare(
+            clipboard_files_mac, own_id=bytes(controller.identity()["id"]), staging=str(staging),
+            send=self._send_files, targets=self._file_targets, peer=self._file_peer,
+            notify=lambda text: self.notify_user("Beamer", text),
+            received=lambda: str(Path.home() / "Downloads" / "Beamer"),
+            opened=lambda folder: subprocess.Popen(["/usr/bin/open", folder]))
+        self.windows_input.server.files_server = self.file_share.serve
+        controller.on_files = self.file_share.on_message
+        controller.on_input_here = self.file_share.activate
+        self.file_share.start()
+
+    def _send_files(self, peer, message):
+        """`message` to `peer` (bytes) on this Mac's own link to it, else on the one it opened here."""
+        link = self.controller._peers_up.get(protocol.id_text(peer))
+        if link is not None and link.live() and "files" in (link.caps or ()) and link.post(message):
+            return
+        self.windows_input.server.send(peer, message)
+
+    def _file_targets(self):
+        """The linked machines that take files, over either link, each once."""
+        found = {protocol.read_id(text) for text, link in list(self.controller._peers_up.items())
+                 if link.live() and "files" in (link.caps or ())}
+        server = self.windows_input.server
+        found |= {ident for ident in server.links() if "files" in (server.caps_of(ident) or ())}
+        return [ident for ident in found if ident is not None]
+
+    def _file_peer(self, peer):
+        """(host, port, token, name) to fetch from `peer` at, from its pairing."""
+        entry = next((item for item in self.controller.book.peers() if protocol.read_id(item.get("id")) == peer), None)
+        if entry is None or not entry.get("host") or not entry.get("token"):
+            return None
+        return (entry["host"], int(entry.get("port") or protocol.DEFAULT_PORT), entry["token"],
+                entry.get("name") or protocol.id_text(peer))
+
     def notify_user(self, title, message):
         """Wired to controller.on_user_alert, which fires on the event-tap and
         connection threads. AppKit is main-thread only, so the work hops
@@ -5715,6 +5766,8 @@ class TrayApp(rumps.App):
         self.status_timer.stop()
         self.update_checker.stop()
         self.pairing.stop()
+        if self.file_share is not None:
+            self.file_share.stop()
         self.windows_input.stop()
         self.controller.stop()
         rumps.quit_application()
