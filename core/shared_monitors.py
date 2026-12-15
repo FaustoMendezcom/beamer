@@ -143,12 +143,12 @@ def home_layout(layout: dict, own_id: str, peer: str, home: dict, own_displays: 
         tile["displays"] = copy.deepcopy(own_displays)
     if isinstance(home.get("display_offsets"), dict):
         tile["display_offsets"] = copy.deepcopy(home["display_offsets"])
-    if peer in result and _in_the_way(result, own_id, peer):
+    if peer in result and in_the_way(result, own_id, peer):
         result[peer] = park(result, peer)
     return result
 
 
-def _in_the_way(layout: dict, own_id: str, peer: str) -> bool:
+def in_the_way(layout: dict, own_id: str, peer: str) -> bool:
     """Whether `peer`'s tile overlaps or touches any of `own_id`'s displays."""
     tile = layout.get(peer)
     if not isinstance(tile, dict) or not all(type(tile.get(key)) is int for key in ("x", "y", "w", "h")):

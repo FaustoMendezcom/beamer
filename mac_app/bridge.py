@@ -22,6 +22,7 @@ import clipboard_mac
 import config as config_module
 import crossing
 import desktop_mac
+import device_remaps
 from input_injector_mac import INJECTED_MARK
 import gestures
 from core import idle_pointer
@@ -155,6 +156,9 @@ class QuartzEventTranslator:
         self.quartz = quartz
         self.modifier_down = set()
         self.printable_down = {}
+        # device_remaps.DeviceRemaps, set by the controller; None leaves every modifier as posted.
+        self.device_remaps = None
+        self.remapped_down = {}
         self.dead_keys = MacDeadKeys()
         # Sub-pixel remainder carried across mousemove events: slow, precise
         # trackpad motion reports fractional per-event deltas that truncate
@@ -197,6 +201,10 @@ class QuartzEventTranslator:
                 return KeyResult(is_trigger, True, False, messages)
             is_down = self._modifier_transition(keycode, event)
             messages = [] if is_trigger else self._special_key_messages(keycode, is_down, key_map)
+            source = self._hid_source(keycode, is_down, event)
+            if source is not None:
+                for message in messages:
+                    message["data"]["hid_source"] = source
             return KeyResult(is_trigger, is_down, False, messages)
         if event_type not in (quartz.kCGEventKeyDown, quartz.kCGEventKeyUp):
             return KeyResult(is_trigger, False, False, [])
@@ -350,6 +358,26 @@ class QuartzEventTranslator:
         else:
             self.modifier_down.discard(keycode)
         return is_down
+
+    def _hid_source(self, keycode, is_down, event):
+        """The name of the modifier the device itself pressed, where macOS's Modifier Keys setting
+        for that device posted `keycode` instead (device_remaps), or None. A release names what its
+        press named, whatever was read in between."""
+        if is_down:
+            source = None
+            if self.device_remaps is not None:
+                try:
+                    sender = int(self.quartz.CGEventGetIntegerValueField(event, device_remaps.SENDER_FIELD))
+                except Exception:
+                    sender = 0
+                code = self.device_remaps.source(sender, keycode)
+                source = SPECIAL_KEY_NAMES.get(code) if code is not None else None
+            if source is None:
+                self.remapped_down.pop(keycode, None)
+            else:
+                self.remapped_down[keycode] = source
+            return source
+        return self.remapped_down.pop(keycode, None)
 
     def _dead_key_messages(self, keycode, down, event, compose):
         if not compose:
@@ -2839,6 +2867,11 @@ class KVMController:
         if message.get("type") not in (protocol.MSG_KEYDOWN, protocol.MSG_KEYUP):
             return message
         data = dict(message["data"])
+        # The key the device pressed before macOS's Modifier Keys remap for it: a PC is sent that
+        # one, another Mac the remapped one, as this Mac reads it (device_remaps).
+        source = data.pop("hid_source", None)
+        if source is not None and not keytable.is_mac(link.peer_platform):
+            data["key"] = source
         key = data.get("key")
         if key in MEDIA_KEY_NAMES:
             return message if "media_keys" in link.caps else None
