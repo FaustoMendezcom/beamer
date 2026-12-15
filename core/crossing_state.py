@@ -399,8 +399,12 @@ def shared_monitors_moved(settings, *, platform, peer, away_keys, own_displays, 
         held.pop("home", None)
         held["kept"] = copy.deepcopy(home)
         moved = True
-    elif not away_keys and kept is not None and isinstance(tile, dict) and all_displays and \
-            any(tile.get(key) != kept.get(key) for key in place):
+    elif not away_keys and kept is not None and isinstance(tile, dict) and all_displays and (
+            any(tile.get(key) != kept.get(key) for key in place)
+            or shared_monitors.in_the_way(saved["layout"], own, kept.get("peer", peer))):
+        # Home with the tile in its kept place, but the peer's tile back over the shared displays:
+        # a picture from the peer, stamped after the move home (it was asleep, or offline), put it
+        # there. The two then overlap and neither gets an edge, so every machine loses its way in.
         saved["layout"] = shared_monitors.home_layout(saved["layout"], own, kept.get("peer", peer), kept,
                                                       _stored_displays(all_displays))
         moved = True

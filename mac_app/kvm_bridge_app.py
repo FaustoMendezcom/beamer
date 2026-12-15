@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import bridge
 from instance_signal import InstanceSignalServer, instance_socket_path, request_running_instance
 import config as config_module
+import device_remaps
 import crossing
 from core import return_edge
 import desktop_mac
@@ -5129,6 +5130,9 @@ class TrayApp(rumps.App):
             arrival_callback=self._driven_arrival,
         )
         self.control_window.windows_input = self.windows_input
+        # A device's Modifier Keys remap stays on this Mac; a PC is sent the key the device pressed.
+        self.controller.translator.device_remaps = device_remaps.DeviceRemaps()
+        self.controller.translator.device_remaps.start()
         self.file_share = None
         self._start_file_share(logger)
         # Same on all machines, over either link: applied on the main thread, and announced

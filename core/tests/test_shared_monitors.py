@@ -228,6 +228,30 @@ class PictureTests(unittest.TestCase):
         self.assertEqual({key: leave["settings"]["layout"][PC1][key] for key in "xywh"},
                          {"x": 217, "y": -90, "w": 215, "h": 90})
 
+    def test_home_parks_the_peer_again_when_its_later_picture_puts_it_over_the_shared_displays(self):
+        # PC2 was asleep when the monitors came home; awake, it sends a picture stamped later with its
+        # tile where the shared displays are. PC1's tile is in its kept place, but the two overlap, so
+        # neither had an edge and the Mac had no way in to PC1 until the tile was parked again.
+        away = crossing_state.shared_monitors_moved(self.settings(), platform="pc", peer=PC2, away_keys=["0", "1"],
+                                                   own_displays=None, now=200)["settings"]
+        back = crossing_state.shared_monitors_moved(away, platform="pc", peer=PC2, away_keys=[],
+                                                   own_displays=PC1_DISPLAYS, now=300)["settings"]
+        over = dict(back, layout_by=PC2, layout_set_at=back["layout_set_at"] + 1,
+                    layout={**back["layout"], PC2: {**back["layout"][PC2], "x": 217, "y": 0, "w": 215, "h": 90}})
+        self.assertEqual(ways.compile_layout(over, over["layout"], platform="pc")["tiles"][PC2]["state"], "overlap")
+        fixed = crossing_state.shared_monitors_moved(over, platform="pc", peer=PC2, away_keys=[],
+                                                    own_displays=PC1_DISPLAYS, now=400, all_displays=PC1_DISPLAYS)
+        self.assertTrue(fixed["send_picture"])
+        self.assertEqual({key: fixed["settings"]["layout"][PC1][key] for key in "xywh"},
+                         {"x": 2, "y": -90, "w": 430, "h": 180})
+        self.assertFalse(shared_monitors.in_the_way(fixed["settings"]["layout"], PC1, PC2))
+        self.assertNotEqual(ways.compile_layout(fixed["settings"], fixed["settings"]["layout"],
+                                                platform="pc")["tiles"][PC2]["state"], "overlap")
+        self.assertIn((MAC, "edge", "2", "left"), self.zones(fixed["settings"]))
+        again = crossing_state.shared_monitors_moved(fixed["settings"], platform="pc", peer=PC2, away_keys=[],
+                                                    own_displays=PC1_DISPLAYS, now=500, all_displays=PC1_DISPLAYS)
+        self.assertFalse(again["send_picture"])
+
     def test_its_own_away_picture_while_home_is_put_right_not_kept(self):
         # Just after a start, before the monitors are read: the picture this PC wrote while they were
         # away is still there, stamped by this PC itself. It is no choice, and the kept place stands.
