@@ -26,3 +26,6 @@ docs/pdf/
 
 # Offscreen audit fixtures, measurements and renders.
 /renders/
+
+# Private notes for Claude (machines, accounts, SSH); CLAUDE.md is the shared one
+CLAUDE.local.md
